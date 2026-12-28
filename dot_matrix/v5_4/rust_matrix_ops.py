@@ -142,6 +142,8 @@ class RustMatrixOps:
     def _check(rc, what):
         if rc == 7:
             raise MemoryError(f"{what}: engine memory cap reached (code 7; RUST_MATLIB_MAX_POOL_MB / set_pool_cap_mb) -- see stderr")
+        if rc == 9:
+            raise ValueError(f"{what}: an operand holds values above 3.4e38, which do not fit in FP32 (see stderr); scale it, or use an FP64 function")
         if rc != 0:
             raise RuntimeError(f"{what} failed with code {rc} (see stderr)")
 
@@ -596,6 +598,7 @@ class RustMatrixOps:
         return self._out(y, v)
 
     # -- f32 single GEMMs (this crate's own kernel vs cuBLAS) ----------------
+    # FP32 in and out. f64 arrays are accepted and converted: a value above 3.4e38 becomes Inf and one below 1.4e-45 becomes 0, without a message.
     def tf32_gemm(self, a, b):
         a_g, b_g = self._dev(a, cp.float32), self._dev(b, cp.float32)
         m, k, n = self._mkn(a_g, 0, b_g, 0)
